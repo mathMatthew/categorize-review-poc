@@ -1,0 +1,30 @@
+{
+  "name": "categorize-review-poc",
+  "version": "0.1.0",
+  "description": "MCP App POC: Claude categorizes items, user reviews and approves in-chat, Claude continues.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "tsc --noEmit && cross-env INPUT=mcp-app.html vite build",
+    "dev": "cross-env NODE_ENV=development concurrently --raw \"cross-env INPUT=mcp-app.html vite build --watch\" \"tsx watch main.ts\"",
+    "start:stdio": "cross-env NODE_ENV=development npm run build 1>&2 && tsx main.ts --stdio"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/ext-apps": "^1.6.0",
+    "@modelcontextprotocol/sdk": "^1.29.0",
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.17",
+    "@types/express": "^5.0.0",
+    "@types/node": "^22.10.0",
+    "concurrently": "^9.1.0",
+    "cross-env": "^7.0.3",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.0",
+    "vite-plugin-singlefile": "^2.0.3"
+  }
+}
