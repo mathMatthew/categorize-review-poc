@@ -1,0 +1,13 @@
+{
+  "name": "categorize-review-poc-marketplace",
+  "owner": {
+    "name": "mathMatthew"
+  },
+  "plugins": [
+    {
+      "name": "categorize-review",
+      "source": "./plugin",
+      "description": "Interactive categorization review for Claude Cowork. Claude categorizes items, you review and approve inline, Claude picks up the decisions and continues."
+    }
+  ]
+}

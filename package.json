@@ -5,9 +5,12 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "build": "tsc --noEmit && cross-env INPUT=mcp-app.html vite build",
+    "build:ui": "tsc --noEmit && cross-env INPUT=mcp-app.html vite build",
+    "build:server": "esbuild main.ts --bundle --platform=node --format=esm --outfile=plugin/server/server.bundle.js --banner:js=\"import { createRequire } from 'module'; const require = createRequire(import.meta.url);\"",
+    "build:copy-ui": "node -e \"require('fs').copyFileSync('dist/mcp-app.html', 'plugin/server/mcp-app.html')\"",
+    "build": "npm run build:ui && npm run build:server && npm run build:copy-ui",
     "dev": "cross-env NODE_ENV=development concurrently --raw \"cross-env INPUT=mcp-app.html vite build --watch\" \"tsx watch main.ts\"",
-    "start:stdio": "cross-env NODE_ENV=development npm run build 1>&2 && tsx main.ts --stdio"
+    "start:stdio": "npm run build 1>&2 && tsx main.ts --stdio"
   },
   "dependencies": {
     "@modelcontextprotocol/ext-apps": "^1.6.0",
@@ -22,6 +25,7 @@
     "@types/node": "^22.10.0",
     "concurrently": "^9.1.0",
     "cross-env": "^7.0.3",
+    "esbuild": "^0.24.0",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2",
     "vite": "^6.0.0",

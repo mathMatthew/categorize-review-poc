@@ -1,0 +1,8 @@
+{
+  "name": "categorize-review",
+  "version": "0.1.0",
+  "description": "Claude categorizes items, you review and approve inline, Claude continues with your decisions.",
+  "author": {
+    "name": "mathMatthew"
+  }
+}

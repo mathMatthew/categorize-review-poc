@@ -1,88 +1,84 @@
 # categorize-review-poc
 
-Minimal MCP App proof-of-concept: Claude categorizes a list of items in-chat, renders an interactive review UI inside Claude Desktop / Cowork via the [MCP Apps extension](https://modelcontextprotocol.io/extensions/apps/overview), the user approves or overrides, and Claude picks up the final decisions on its next turn.
+A Claude Cowork plugin that lets Claude categorize a list of items and have you review/approve the proposed categories in an interactive UI inside the chat — like a subagent that returns with structured results for you to confirm.
 
-No external API calls — the categorization happens inside the chat, and the round-trip uses only the MCP Apps `postMessage` protocol.
+Built on the [MCP Apps](https://modelcontextprotocol.io/extensions/apps/overview) extension. When the user clicks Approve, the decisions travel back to Claude via `app.sendMessage` and the next turn picks up with them.
 
-## Flow
+## Who's this for?
 
-1. You ask Claude to categorize the items in `sample-items.txt`.
-2. Claude reads the file, produces initial categorizations itself.
-3. Claude calls the `open-review` tool with its proposals.
-4. Cowork renders an inline iframe showing all items with category dropdowns.
-5. You override any you disagree with, click **Approve all**.
-6. The iframe calls `app.sendMessage({ role: "user", content: ... })` to post the final decisions as a user message.
-7. Claude sees them on the next turn and continues (e.g., writes a summary file).
+- **Person A (builder / you):** clones this repo, builds the plugin, shares the folder with a teammate.
+- **Person B (teammate, non-dev):** runs a one-click installer and uses the skill in Cowork. Doesn't need Node, Python, or any other tooling pre-installed.
 
-## Requirements
+## Target environment
 
-- Node.js 20+
-- Claude Desktop or Cowork with MCP Apps support (Jan 2026+)
+**Windows + Claude Desktop with Cowork.** Single target for now — Mac/Linux could be added later but aren't supported.
 
-## Install
+## For Person B (using it)
+
+See [`plugin/INSTALL.md`](plugin/INSTALL.md).
+
+TL;DR: double-click `plugin/install.cmd`, paste a path into Cowork's Customize menu, restart Claude, go.
+
+## For Person A (building / modifying it)
+
+### Develop
 
 ```bash
-git clone https://github.com/mathMatthew/categorize-review-poc.git
-cd categorize-review-poc
 npm install
-npm run build
+npm run build        # builds UI + server bundle + copies UI next to server
+npm run dev          # HTTP transport on localhost:3001 for iterative work
 ```
 
-## Connect to Claude Desktop / Cowork
+Source layout:
 
-Edit `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS) or `%APPDATA%\Claude\claude_desktop_config.json` (Windows) or `~/.config/Claude/claude_desktop_config.json` (Linux) and add:
-
-```json
-{
-  "mcpServers": {
-    "categorize-review": {
-      "command": "bash",
-      "args": [
-        "-c",
-        "cd /absolute/path/to/categorize-review-poc && npm run start:stdio"
-      ]
-    }
-  }
-}
+```
+main.ts              # MCP transport: stdio or HTTP
+server.ts            # tool + resource registration
+src/
+  mcp-app.ts         # iframe UI logic
+  styles.css
+  ...
+mcp-app.html         # iframe shell (built by vite)
 ```
 
-Replace `/absolute/path/to/categorize-review-poc` with the real path. Restart Claude Desktop.
+Build outputs go into `plugin/server/` which is what ships with the plugin.
 
-## Try it in Cowork
+### Plugin layout
 
-Open Cowork in the folder containing `sample-items.txt` and say:
+```
+.claude-plugin/
+  marketplace.json   # Cowork's entry point
+plugin/
+  plugin.json        # manifest
+  .mcp.json          # MCP server command (separate file due to bug #16143)
+  install.cmd        # double-click wrapper for install.ps1
+  install.ps1        # downloads portable Node into runtimes/
+  INSTALL.md         # Person B's install guide
+  server/
+    server.bundle.js # prebuilt esbuild output — no node_modules needed
+    mcp-app.html     # prebuilt iframe
+  skills/
+    categorize-review/
+      SKILL.md       # tells Claude when and how to invoke the tool
+  runtimes/          # populated by install.ps1 (gitignored)
+```
 
-> Read sample-items.txt, propose a category for each item (one of: subscription, food, tax, utilities, one-time purchase, other), then call the open-review tool so I can approve them.
-
-Claude will categorize, the review UI will render inline, you approve, and Claude continues.
-
-## Dev mode (HTTP)
+### After code changes
 
 ```bash
-npm run dev
+npm run build
+git commit -am "..."
+git push
 ```
 
-Server listens on `http://localhost:3001/mcp` (streamable HTTP). Useful for testing with MCP Inspector or custom hosts.
+Person B pulls, runs the installer again if needed, re-adds/re-installs the plugin in Cowork.
 
-## Structure
+## Key API notes
 
-```
-main.ts          # transport: stdio (for Claude Desktop) or HTTP (for dev)
-server.ts        # MCP server — registers open-review tool + ui:// resource
-mcp-app.html     # iframe entry (bundled to single file via vite-plugin-singlefile)
-src/
-  mcp-app.ts     # iframe logic: render list, track overrides, sendMessage on approve
-  styles.css
-sample-items.txt # 10 demo items to categorize
-```
-
-## Key API surface used
-
-- `@modelcontextprotocol/ext-apps/server` — `registerAppTool`, `registerAppResource`
-- `@modelcontextprotocol/ext-apps` (iframe) — `App`, `app.ontoolresult`, `app.sendMessage`
-- `@modelcontextprotocol/sdk` — `McpServer`, `StdioServerTransport`, `StreamableHTTPServerTransport`
-
-`app.sendMessage({ role: "user", content: [...] })` is the mechanism that pushes the user's approved decisions back into the conversation so Claude continues on its next turn.
+- `app.sendMessage({ role: "user", content: [...] })` is the mechanism the iframe uses to push decisions back into the conversation. NOT `updateModelContext` — that name is in some docs but not in the shipping SDK (v1.6.0).
+- Plugin MCP servers auto-start when the plugin is enabled in Cowork.
+- The server runs on the host (your machine), not inside Cowork's VM — Cowork doesn't host plugin MCP servers.
+- Inline `mcpServers` in `plugin.json` is silently dropped (issue #16143 still open), so the config lives in `.mcp.json`.
 
 ## License
 

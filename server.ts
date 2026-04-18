@@ -8,11 +8,24 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
 
-const HTML_PATH = path.join(
-  path.dirname(new URL(import.meta.url).pathname),
-  "dist",
-  "mcp-app.html",
-);
+const HERE = path.dirname(new URL(import.meta.url).pathname);
+const HTML_CANDIDATES = [
+  path.join(HERE, "mcp-app.html"),
+  path.join(HERE, "dist", "mcp-app.html"),
+];
+
+async function readHtml(): Promise<string> {
+  for (const p of HTML_CANDIDATES) {
+    try {
+      return await fs.readFile(p, "utf-8");
+    } catch {
+      continue;
+    }
+  }
+  throw new Error(
+    `mcp-app.html not found. Looked in: ${HTML_CANDIDATES.join(", ")}`,
+  );
+}
 
 const RESOURCE_URI = "ui://categorize-review/app.html";
 
@@ -62,7 +75,7 @@ export function createServer(): McpServer {
     RESOURCE_URI,
     {},
     async () => {
-      const html = await fs.readFile(HTML_PATH, "utf-8");
+      const html = await readHtml();
       return {
         contents: [
           { uri: RESOURCE_URI, mimeType: RESOURCE_MIME_TYPE, text: html },
